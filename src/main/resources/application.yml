@@ -39,13 +39,13 @@ spring:
 
 server:
   port: 8080
-  # La subruta de la API (/taskflow en producción: la raíz del dominio es de otra página, así la API queda en
-  # /taskflow/api/v1/…). Vacía en desarrollo. Tiene que ser la misma BASE_PATH del frontend
+  # La subruta de la API (/taskflow en la imagen de Docker, así la API queda en /taskflow/api/v1/…). Vacía en
+  # desarrollo. Tiene que ser la misma BASE_PATH del frontend
   servlet:
     context-path: ${SERVER_CONTEXT_PATH:}
   error:
     include-message: never
-  # none (por defecto): la IP del cliente es la de la conexión. Detrás de un proxy (Dokploy/Traefik) usar native: Tomcat
+  # none (por defecto): la IP del cliente es la de la conexión. Detrás de un proxy inverso usar native: Tomcat
   # toma la IP real de X-Forwarded-For solo si la conexión viene de una red interna (el proxy), así nadie la falsea.
   forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
 

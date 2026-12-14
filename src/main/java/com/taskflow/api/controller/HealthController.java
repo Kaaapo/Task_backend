@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 /**
- * Si la API está viva y llega a la base de datos. Lo consultan Docker (HEALTHCHECK) y Dokploy para saber si el
- * contenedor está listo; no lleva sesión ni dice nada más que «ok».
+ * Si la API está viva y llega a la base de datos. Lo consultan Docker (HEALTHCHECK) y la plataforma de despliegue para
+ * saber si el contenedor está listo; no lleva sesión ni dice nada más que «ok».
  */
 @Tag(name = "Salud", description = "Comprobación de que la API responde y llega a la base de datos")
 @RestController
