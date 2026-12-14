@@ -116,7 +116,7 @@ class ControllerPermissionsTest {
             // Lo que llama GitHub: avisos firmados con el secreto de la app y la vuelta de instalarla (enlace firmado)
             "GithubWebhookController.webhook",
             "GithubWebhookController.setup",
-            // Docker y Dokploy preguntan si la API está viva (solo responde «ok»)
+            // Docker y la plataforma de despliegue preguntan si la API está viva (solo responde «ok»)
             "HealthController.health",
             // /error: el formato común de los errores que no pasan por un controlador (público en SecurityConfig)
             "ApiErrorController.error");

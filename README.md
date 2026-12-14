@@ -1,10 +1,9 @@
 # TaskFlow — Backend
 
 API REST de **TaskFlow**, una aplicación de gestión de proyectos ágiles hecha a la medida de equipos de pasantías
-(al estilo de Plane o Jira, sin copiar código de ninguno). Proyecto de prácticas universitarias.
+(al estilo de Plane o Jira, sin copiar código de ninguno). Proyecto personal.
 
-- La consume la SPA de [`Task_frontend`](https://github.com/Server-IA/Task_frontend).
-- En producción corre en **https://dev.inmero.co/taskflow** (Dokploy de la universidad); ver [DESPLIEGUE.md](DESPLIEGUE.md).
+- La consume la SPA de [`Task_frontend`](https://github.com/Kaaapo/Task_frontend).
 
 ## Contenido
 
@@ -25,7 +24,7 @@ API REST de **TaskFlow**, una aplicación de gestión de proyectos ágiles hecha
 15. [La API](#la-api)
 16. [Modelo de datos](#modelo-de-datos)
 17. [Pruebas](#pruebas)
-18. [Despliegue](#despliegue)
+18. [Docker](#docker)
 19. [Convenciones](#convenciones)
 
 ## Qué hace
@@ -73,8 +72,8 @@ se registra crea su workspace y queda como project manager.
 
 - **Swagger UI:** http://localhost:8080/swagger-ui.html (botón *Authorize* → pegar el `accessToken` del login).
 - **OpenAPI:** http://localhost:8080/v3/api-docs (el frontend genera sus tipos con esto).
-- **Salud:** `GET /api/v1/health` → `{"status":"ok"}` cuando la API llega a la base de datos (en producción,
-  `/taskflow/api/v1/health`: ver *Despliegue*).
+- **Salud:** `GET /api/v1/health` → `{"status":"ok"}` cuando la API llega a la base de datos (con la imagen de
+  Docker, `/taskflow/api/v1/health`: ver *Docker*).
 - **Esquema:** lo crea Flyway al arrancar (`src/main/resources/db/migration`).
 - **Correos en local:** con `MAIL_PROVIDER=smtp` y los valores de `.env.example`, todo correo (verificación,
   recuperar contraseña, invitaciones, avisos) llega a **Mailpit** en http://localhost:8025, sea cual sea el
@@ -104,7 +103,7 @@ Se leen del entorno o de un archivo `.env` en la raíz (está en `.gitignore`; n
 | `GITHUB_PRIVATE_KEY_PATH` o `GITHUB_PRIVATE_KEY` | Clave privada de la app: la ruta del `.pem` (local) o su contenido con `\n` (producción) |
 | `GITHUB_WEBHOOK_SECRET` | Secreto con el que GitHub firma sus webhooks |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Para que cada persona enlace su cuenta de GitHub |
-| `FORWARD_HEADERS_STRATEGY` | `none` (por defecto) o `native` detrás de un proxy (Dokploy/Traefik). Ver [Seguridad](#seguridad) |
+| `FORWARD_HEADERS_STRATEGY` | `none` (por defecto) o `native` detrás de un proxy inverso. Ver [Seguridad](#seguridad) |
 | `SPRINGDOC_ENABLED` | Swagger UI y `/v3/api-docs` (por defecto `true`; la imagen de Docker lo pone en `false`) |
 | `REFRESH_REUSE_GRACE_SECONDS` | Margen para reusar un refresh token recién rotado (por defecto 30 s) |
 | `STORAGE_CLEANUP_CRON` | Limpieza de archivos huérfanos (por defecto cada hora, `0 15 * * * *`) |
@@ -259,7 +258,7 @@ quien lo está viendo y el frontend vuelve a pedir solo lo que cambió.
 
 ## Integración con GitHub
 
-TaskFlow se conecta como una **GitHub App**. La configuración de producción está en [DESPLIEGUE.md](DESPLIEGUE.md#5-github-app-de-producción).
+TaskFlow se conecta como una **GitHub App**.
 
 1. **Conectar el workspace:** *Ajustes → Integraciones → Conectar con GitHub* instala la app en una cuenta u
    organización y elige los repositorios.
@@ -462,28 +461,25 @@ Son **1082 pruebas** (JUnit 5 + Mockito), organizadas como el código en `src/te
   permiso para crear bases.
 - **Sin `DB_URL`:** se omiten sin fallar. En CI hay que definirla, por ejemplo con un servicio `postgres:16`.
 
-## Despliegue
+## Docker
 
-TaskFlow corre en **Dokploy** con tres servicios en una red interna. Solo el frontend tiene dominio y puerto público
-(5446).
+Las imágenes están pensadas para correr en tres servicios en una red interna. Solo el frontend se expone (puerto
+5446) y la API queda interna.
 
 | Servicio | Imagen | Puerto |
 |---|---|---|
-| `frontend` | nginx sin privilegios con la SPA en `/taskflow`; reenvía `/taskflow/api` a la API | 5446 (dominio, path `/taskflow`) |
+| `frontend` | nginx sin privilegios con la SPA en `/taskflow`; reenvía `/taskflow/api` a la API | 5446 (público) |
 | `backend` | Este repositorio: `Dockerfile` multi-stage (Maven → `eclipse-temurin:21-jre-alpine`), usuario sin privilegios, `HEALTHCHECK` contra `/taskflow/api/v1/health` | 8080 (interno) |
-| `db` | PostgreSQL 16 de Dokploy | 5432 (interno) |
+| `db` | PostgreSQL 16 | 5432 (interno) |
 
-**Subruta:** TaskFlow se sirve en `https://dev.inmero.co/taskflow` (la raíz del dominio es de otra página). La API
-corre con `SERVER_CONTEXT_PATH=/taskflow` (`server.servlet.context-path`; vacía en local) y el frontend se compila
-con la misma `BASE_PATH`.
+**Subruta:** la imagen sirve la API en `/taskflow` (`SERVER_CONTEXT_PATH=/taskflow`, que es
+`server.servlet.context-path`; vacía en local) y el frontend se compila con la misma `BASE_PATH`. Para servirla en
+otra ruta se cambian las dos, y también `FRONTEND_URL`.
 
-**Imagen:** ya trae `FORWARD_HEADERS_STRATEGY=native`, `SPRINGDOC_ENABLED=false`, `SERVER_CONTEXT_PATH=/taskflow` y la memoria de la JVM ajustada al
-contenedor.
+**Imagen:** ya trae `FORWARD_HEADERS_STRATEGY=native` (pensada para ir detrás de un proxy inverso),
+`SPRINGDOC_ENABLED=false`, `SERVER_CONTEXT_PATH=/taskflow` y la memoria de la JVM ajustada al contenedor.
 
-**Arranque:** Flyway aplica las migraciones pendientes. Cuando la API nueva pasa el health check (unos 30 s después
-del build), reemplaza a la anterior sin cortar el servicio.
-
-Los pasos completos (variables, Gmail, GitHub App, CORS de R2) están en **[DESPLIEGUE.md](DESPLIEGUE.md)**.
+**Arranque:** Flyway aplica las migraciones pendientes. La imagen se marca sana cuando el health check responde.
 
 ## Convenciones
 

@@ -120,8 +120,8 @@ public class RealtimeHub implements SmartLifecycle {
     }
 
     /**
-     * Un comentario cada 25 s: mantiene viva la conexión a través de nginx y Traefik (que cortan lo que lleva un
-     * minuto callado) y descubre las pestañas que ya se cerraron.
+     * Un comentario cada 25 s: mantiene viva la conexión a través de nginx y del proxy inverso (que cortan lo que
+     * lleva un minuto callado) y descubre las pestañas que ya se cerraron.
      */
     @Scheduled(fixedDelayString = "${app.realtime.heartbeat:PT25S}", initialDelayString = "${app.realtime.heartbeat:PT25S}")
     public void heartbeat() {
